@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>JARVIS - AI Voice Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff00ff;
+            --secondary: #ff1493;
+            --accent: #ff69b4;
+            --glow-primary: 0 0 60px rgba(255, 0, 255, 0.6), 0 0 120px rgba(255, 0, 255, 0.3);
+            --glow-secondary: 0 0 40px rgba(255, 20, 147, 0.5), 0 0 80px rgba(255, 20, 147, 0.2);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* Animated Background with Stars */
+        .bg-stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: #000000;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Main Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* JARVIS Orb Container */
+        .jarvis-orb-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+
+        /* Outer Ring */
+        .outer-ring {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            border: 2px solid rgba(255, 0, 255, 0.3);
+            border-radius: 50%;
+            animation: rotate-slow 20s linear infinite;
+        }
+
+        .outer-ring::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--primary);
+            transform: translateX(-50%);
+        }
+
+        /* Middle Ring */
+        .middle-ring {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border: 2px solid rgba(255, 20, 147, 0.4);
+            border-radius: 50%;
+            animation: rotate-reverse 15s linear infinite;
+        }
+
+        .middle-ring::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: var(--secondary);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--secondary);
+            transform: translateX(-50%);
+        }
+
+        /* Inner Ring */
+        .inner-ring {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 2px solid rgba(255, 105, 180, 0.5);
+            border-radius: 50%;
+            animation: rotate-slow 10s linear infinite;
+        }
+
+        /* Glowing Orb */
+        .glow-orb {
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle at 30% 30%, #ff69b4, #ff1493, #ff00ff);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 60px rgba(255, 0, 255, 0.8),
+                0 0 120px rgba(255, 0, 255, 0.4),
+                inset 0 0 60px rgba(255, 255, 255, 0.2);
+            animation: pulse-glow 2s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glow-orb::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 20%;
+            width: 40%;
+            height: 40%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.8), transparent);
+            border-radius: 50%;
+            filter: blur(10px);
+        }
+
+        /* Active States */
+        .jarvis-orb-container.listening .glow-orb {
+            background: radial-gradient(circle at 30% 30%, #ff1493, #ff0066, #ff00ff);
+            box-shadow: 
+                0 0 80px rgba(255, 0, 100, 0.9),
+                0 0 160px rgba(255, 0, 100, 0.5),
+                inset 0 0 80px rgba(255, 255, 255, 0.3);
+            animation: pulse-fast 0.8s ease-in-out infinite;
+        }
+
+        .jarvis-orb-container.speaking .glow-orb {
+            background: radial-gradient(circle at 30% 30%, #00ff88, #00cc66, #009944);
+            box-shadow: 
+                0 0 80px rgba(0, 255, 136, 0.9),
+                0 0 160px rgba(0, 255, 136, 0.5),
+                inset 0 0 80px rgba(255, 255, 255, 0.3);
+        }
+
+        .jarvis-orb-container.thinking .glow-orb {
+            background: radial-gradient(circle at 30% 30%, #ffaa00, #ff8800, #ff6600);
+            box-shadow: 
+                0 0 80px rgba(255, 170, 0, 0.9),
+                0 0 160px rgba(255, 170, 0, 0.5),
+                inset 0 0 80px rgba(255, 255, 255, 0.3);
+            animation: pulse-fast 0.5s ease-in-out infinite;
+        }
+
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes rotate-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Status Text */
+        .status-text {
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 8px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+        }
+
+        .status-text.active {
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+        }
+
+        /* Bottom Text */
+        .bottom-text {
+            position: absolute;
+            bottom: 40px;
+            font-size: 0.7rem;
+            letter-spacing: 6px;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+        }
+
+        /* Wave Bars at Bottom */
+        .wave-container {
+            position: absolute;
+            bottom: 80px;
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 40px;
+        }
+
+        .wave-bar {
+            width: 3px;
+            background: linear-gradient(to top, var(--primary), transparent);
+            border-radius: 2px;
+            transition: height 0.1s;
+            height: 3px;
+        }
+
+        /* Transcript Overlay */
+        .transcript-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .transcript-overlay.active {
+            display: flex;
+        }
+
+        .transcript-text {
+            font-size: 1.5rem;
+            color: var(--primary);
+            text-align: center;
+            padding: 20px;
+            max-width: 90%;
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+            min-height: 60px;
+        }
+
+        .listening-indicator {
+            display: flex;
+            gap: 8px;
+            margin-top: 30px;
+        }
+
+        .listening-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: listeningWave 1s infinite;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .listening-dot:nth-child(2) { animation-delay: 0.2s; }
+        .listening-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes listeningWave {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+        }
+
+        /* Chat Area */
+        .chat-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+
+        .chat-container.active {
+            display: block;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 80%;
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            background: rgba(255, 0, 255, 0.2);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            margin-left: auto;
+            color: #fff;
+        }
+
+        .message.jarvis {
+            background: rgba(255, 20, 147, 0.2);
+            border: 1px solid rgba(255, 20, 147, 0.3);
+            margin-right: auto;
+            color: #fff;
+        }
+
+        /* Controls */
+        .controls {
+            position: fixed;
+            bottom: 120px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: 1px solid rgba(255, 0, 255, 0.5);
+            border-radius: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 0, 255, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.3);
+        }
+
+        .btn-primary {
+            border-color: var(--primary);
+            background: rgba(255, 0, 255, 0.1);
+        }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            text-align: center;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(255, 0, 255, 0.2);
+        }
+
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .toggle {
+            width: 50px;
+            height: 26px;
+            background: #333;
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .toggle.active {
+            background: var(--primary);
+        }
+
+        .toggle-slider {
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s;
+        }
+
+        .toggle.active .toggle-slider {
+            left: 26px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--primary);
+            border-radius: 15px;
+            padding: 15px 30px;
+            font-size: 0.9rem;
+            z-index: 3000;
+            opacity: 0;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* Mini Mode */
+        .mini-mode {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle, var(--primary), var(--secondary));
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+            z-index: 1000;
+            animation: miniPulse 2s infinite;
+        }
+
+        .mini-mode.active {
+            display: flex;
+        }
+
+        @keyframes miniPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(255, 0, 255, 0.8); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .jarvis-orb-container {
+                width: 250px;
+                height: 250px;
+            }
+            .outer-ring { width: 230px; height: 230px; }
+            .middle-ring { width: 200px; height: 200px; }
+            .inner-ring { width: 170px; height: 170px; }
+            .glow-orb { width: 140px; height: 140px; }
+            .status-text { font-size: 1rem; letter-spacing: 4px; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="bg-stars" id="starsContainer"></div>
+
+    <div class="container">
+        <div class="jarvis-orb-container" id="orbContainer">
+            <div class="outer-ring"></div>
+            <div class="middle-ring"></div>
+            <div class="inner-ring"></div>
+            <div class="glow-orb"></div>
+        </div>
+
+        <div class="status-text" id="statusText">INITIALIZING</div>
+
+        <div class="wave-container" id="waveContainer"></div>
+
+        <div class="bottom-text">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+    </div>
+
+    <!-- Chat Container -->
+    <div class="chat-container" id="chatContainer">
+        <div class="message jarvis">
+            Namaste! Main JARVIS hoon. "Jarvis" boliye ya Activate dabaiye.
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn btn-primary" id="activateBtn" onclick="toggleListening()">ACTIVATE</button>
+        <button class="btn" onclick="toggleChat()">CHAT</button>
+        <button class="btn" onclick="openSettings()">SETTINGS</button>
+    </div>
+
+    <!-- Transcript Overlay -->
+    <div class="transcript-overlay" id="transcriptOverlay">
+        <div class="transcript-text" id="transcriptText"></div>
+        <div class="listening-indicator">
+            <div class="listening-dot"></div>
+            <div class="listening-dot"></div>
+            <div class="listening-dot"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">Settings</div>
+
+            <div class="form-group">
+                <label class="form-label">Gemini API Key</label>
+                <input type="password" class="form-input" id="apiKeyInput" placeholder="Enter API Key">
+                <small style="color: rgba(255,255,255,0.4); font-size: 0.7rem;">aistudio.google.com</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Language</label>
+                <select class="form-select" id="langSelect">
+                    <option value="hi-IN">Hindi</option>
+                    <option value="en-US">English (US)</option>
+                    <option value="en-GB">English (UK)</option>
+                    <option value="ur-PK">Urdu</option>
+                    <option value="bn-IN">Bengali</option>
+                    <option value="ta-IN">Tamil</option>
+                    <option value="te-IN">Telugu</option>
+                    <option value="mr-IN">Marathi</option>
+                    <option value="gu-IN">Gujarati</option>
+                    <option value="kn-IN">Kannada</option>
+                    <option value="ml-IN">Malayalam</option>
+                    <option value="pa-IN">Punjabi</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Voice Language</label>
+                <select class="form-select" id="voiceLangSelect">
+                    <option value="hi-IN">Hindi</option>
+                    <option value="en-US">English</option>
+                    <option value="ur-PK">Urdu</option>
+                </select>
+            </div>
+
+            <div class="toggle-switch">
+                <span>Wake Word "Jarvis"</span>
+                <div class="toggle active" id="wakeWordToggle" onclick="toggleWakeWord()">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+
+            <div class="toggle-switch">
+                <span>Auto Speak</span>
+                <div class="toggle active" id="autoSpeakToggle" onclick="toggleAutoSpeak()">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+
+            <div class="toggle-switch">
+                <span>Mini Mode</span>
+                <div class="toggle" id="miniModeToggle" onclick="toggleMiniMode()">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button class="btn btn-primary" style="width: 100%;" onclick="saveSettings()">SAVE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mini Mode -->
+    <div class="mini-mode" id="miniMode" onclick="toggleMiniModeView()"></div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== CONFIGURATION ====================
+        const CONFIG = {
+            GEMINI_API_KEY: localStorage.getItem('jarvis_api_key') || '',
+            GEMINI_API_URL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+            WAKE_WORD: 'jarvis',
+            DEFAULT_LANG: 'hi-IN',
+            DEFAULT_VOICE_LANG: 'hi-IN',
+            WAKE_WORD_ENABLED: localStorage.getItem('jarvis_wake_word') !== 'false',
+            AUTO_SPEAK: localStorage.getItem('jarvis_auto_speak') !== 'false',
+            MINI_MODE: localStorage.getItem('jarvis_mini_mode') === 'true'
+        };
+
+        let state = {
+            isListening: false,
+            isSpeaking: false,
+            isProcessing: false,
+            recognition: null,
+            wakeWordActive: false,
+            conversationHistory: []
+        };
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            initStars();
+            initWaveBars();
+            loadSettings();
+            checkBrowserSupport();
+
+            setTimeout(() => {
+                updateStatus('READY');
+                if (CONFIG.WAKE_WORD_ENABLED) startWakeWordDetection();
+            }, 2000);
+        });
+
+        function initStars() {
+            const container = document.getElementById('starsContainer');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                container.appendChild(star);
+            }
+        }
+
+        function initWaveBars() {
+            const container = document.getElementById('waveContainer');
+            for (let i = 0; i < 40; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'wave-bar';
+                container.appendChild(bar);
+            }
+        }
+
+        function checkBrowserSupport() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showToast('Browser speech support nahi hai. Chrome/Edge use karein.');
+            }
+        }
+
+        // ==================== SPEECH RECOGNITION ====================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return null;
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = document.getElementById('langSelect')?.value || CONFIG.DEFAULT_LANG;
+
+            recognition.onstart = () => {
+                state.isListening = true;
+                updateOrbState('listening');
+                updateStatus('LISTENING');
+            };
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (interimTranscript) {
+                    document.getElementById('transcriptText').textContent = interimTranscript;
+                    document.getElementById('transcriptOverlay').classList.add('active');
+                }
+
+                if (finalTranscript) {
+                    document.getElementById('transcriptText').textContent = finalTranscript;
+
+                    if (CONFIG.WAKE_WORD_ENABLED && !state.wakeWordActive) {
+                        if (finalTranscript.toLowerCase().includes(CONFIG.WAKE_WORD)) {
+                            activateJarvis(finalTranscript);
+                            return;
+                        }
+                    }
+
+                    if (state.wakeWordActive || !CONFIG.WAKE_WORD_ENABLED) {
+                        processCommand(finalTranscript);
+                    }
+                }
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error !== 'no-speech') {
+                    showToast('Error: ' + event.error);
+                }
+                restartRecognition();
+            };
+
+            recognition.onend = () => {
+                if (state.isListening && !state.isProcessing) {
+                    restartRecognition();
+                }
+            };
+
+            return recognition;
+        }
+
+        function restartRecognition() {
+            if (state.isListening && state.recognition) {
+                try {
+                    state.recognition.start();
+                } catch (e) {
+                    setTimeout(() => {
+                        if (state.isListening) {
+                            state.recognition = initSpeechRecognition();
+                            state.recognition?.start();
+                        }
+                    }, 500);
+                }
+            }
+        }
+
+        // ==================== WAKE WORD ====================
+        function startWakeWordDetection() {
+            if (!CONFIG.WAKE_WORD_ENABLED) return;
+
+            if (!state.recognition) {
+                state.recognition = initSpeechRecognition();
+            }
+
+            try {
+                state.recognition.start();
+                state.isListening = true;
+                updateStatus('READY');
+            } catch (e) {}
+        }
+
+        function activateJarvis(transcript) {
+            state.wakeWordActive = true;
+            showToast('Jarvis Activated!');
+
+            const command = transcript.toLowerCase().split('jarvis')[1]?.trim() || '';
+
+            if (command) {
+                processCommand(command);
+            } else {
+                const msg = 'Ji sir, main sun raha hoon. Kya kehna chahte hain?';
+                speak(msg);
+                addMessage('jarvis', msg);
+            }
+
+            setTimeout(() => { state.wakeWordActive = false; }, 10000);
+        }
+
+        // ==================== COMMAND PROCESSING ====================
+        async function processCommand(command) {
+            state.isProcessing = true;
+            updateOrbState('thinking');
+            updateStatus('THINKING');
+            document.getElementById('transcriptOverlay').classList.remove('active');
+
+            addMessage('user', command);
+
+            // Check app commands
+            const appCommand = checkAppCommand(command);
+            if (appCommand) {
+                await handleAppCommand(appCommand, command);
+                state.isProcessing = false;
+                updateOrbState(state.isListening ? 'listening' : 'ready');
+                updateStatus(state.isListening ? 'LISTENING' : 'READY');
+                return;
+            }
+
+            // Process with Gemini
+            try {
+                const response = await getGeminiResponse(command);
+                addMessage('jarvis', response);
+
+                if (CONFIG.AUTO_SPEAK) {
+                    speak(response);
+                }
+            } catch (error) {
+                const errorMsg = 'Maaf kijiye, koi samasya aa gayi. Dobara koshish karein.';
+                addMessage('jarvis', errorMsg);
+                if (CONFIG.AUTO_SPEAK) speak(errorMsg);
+            }
+
+            state.isProcessing = false;
+            updateOrbState(state.isListening ? 'listening' : 'ready');
+            updateStatus(state.isListening ? 'LISTENING' : 'READY');
+
+            setTimeout(() => { state.wakeWordActive = false; }, 5000);
+        }
+
+        function checkAppCommand(command) {
+            const lowerCmd = command.toLowerCase();
+
+            const apps = {
+                'youtube': { url: 'https://youtube.com', name: 'YouTube' },
+                'whatsapp': { url: 'https://web.whatsapp.com', name: 'WhatsApp' },
+                'facebook': { url: 'https://facebook.com', name: 'Facebook' },
+                'instagram': { url: 'https://instagram.com', name: 'Instagram' },
+                'twitter': { url: 'https://twitter.com', name: 'Twitter' },
+                'gmail': { url: 'https://gmail.com', name: 'Gmail' },
+                'google': { url: 'https://google.com', name: 'Google' },
+                'maps': { url: 'https://maps.google.com', name: 'Google Maps' },
+                'drive': { url: 'https://drive.google.com', name: 'Google Drive' },
+                'github': { url: 'https://github.com', name: 'GitHub' },
+                'netflix': { url: 'https://netflix.com', name: 'Netflix' },
+                'spotify': { url: 'https://open.spotify.com', name: 'Spotify' },
+                'amazon': { url: 'https://amazon.in', name: 'Amazon' },
+                'flipkart': { url: 'https://flipkart.com', name: 'Flipkart' },
+                'paytm': { url: 'https://paytm.com', name: 'Paytm' },
+                'phonepe': { url: 'https://phonepe.com', name: 'PhonePe' },
+                'hotstar': { url: 'https://hotstar.com', name: 'Hotstar' },
+                'jiosaavn': { url: 'https://jiosaavn.com', name: 'JioSaavn' },
+                'wynk': { url: 'https://wynk.in', name: 'Wynk Music' },
+                'irctc': { url: 'https://irctc.co.in', name: 'IRCTC' },
+                'makemytrip': { url: 'https://makemytrip.com', name: 'MakeMyTrip' },
+                'ola': { url: 'https://ola.com', name: 'Ola' },
+                'uber': { url: 'https://uber.com', name: 'Uber' },
+                'zomato': { url: 'https://zomato.com', name: 'Zomato' },
+                'swiggy': { url: 'https://swiggy.com', name: 'Swiggy' },
+                'linkedin': { url: 'https://linkedin.com', name: 'LinkedIn' },
+                'reddit': { url: 'https://reddit.com', name: 'Reddit' },
+                'pinterest': { url: 'https://pinterest.com', name: 'Pinterest' },
+                'snapchat': { url: 'https://snapchat.com', name: 'Snapchat' },
+                'telegram': { url: 'https://web.telegram.org', name: 'Telegram' },
+                'discord': { url: 'https://discord.com', name: 'Discord' }
+            };
+
+            for (const [key, app] of Object.entries(apps)) {
+                if (lowerCmd.includes(key) || lowerCmd.includes(app.name.toLowerCase())) {
+                    return app;
+                }
+            }
+
+            if (lowerCmd.includes('khol') || lowerCmd.includes('open') || lowerCmd.includes('kholo')) {
+                const urlMatch = command.match(/(https?:\/\/)?(www\.)?[a-zA-Z0-9-]+\.[a-zA-Z]{2,}([^\s]*)/);
+                if (urlMatch) {
+                    let url = urlMatch[0];
+                    if (!url.startsWith('http')) url = 'https://' + url;
+                    return { url, name: url };
+                }
+            }
+
+            return null;
+        }
+
+        async function handleAppCommand(app, originalCommand) {
+            const openMsg = `${app.name} khol raha hoon sir...`;
+            addMessage('jarvis', openMsg);
+            if (CONFIG.AUTO_SPEAK) speak(openMsg);
+
+            window.open(app.url, '_blank');
+
+            setTimeout(() => {
+                const continueMsg = `${app.name} open ho gaya. Main yahin hoon, aur kuch?`;
+                addMessage('jarvis', continueMsg);
+                if (CONFIG.AUTO_SPEAK) speak(continueMsg);
+            }, 2000);
+        }
+
+        // ==================== GEMINI AI ====================
+        async function getGeminiResponse(prompt) {
+            const apiKey = CONFIG.GEMINI_API_KEY;
+
+            if (!apiKey) {
+                return 'Kripya Settings mein apna Gemini API Key daalein. Key ke bina main jawab nahi de sakta.';
+            }
+
+            const url = `${CONFIG.GEMINI_API_URL}?key=${apiKey}`;
+
+            const systemPrompt = `You are JARVIS, an advanced AI assistant. 
+            Respond in the same language as the user's query (Hindi, English, Urdu, etc.).
+            Keep responses concise (max 3-4 sentences).
+            Be helpful, intelligent, and friendly.
+            Current time: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`;
+
+            const body = {
+                contents: [{
+                    parts: [
+                        { text: systemPrompt },
+                        { text: `User: ${prompt}` }
+                    ]
+                }],
+                generationConfig: {
+                    temperature: 0.7,
+                    maxOutputTokens: 500,
+                    topP: 0.9
+                }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            if (!response.ok) throw new Error(`API Error: ${response.status}`);
+
+            const data = await response.json();
+
+            if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                return data.candidates[0].content.parts[0].text;
+            } else {
+                throw new Error('Invalid response');
+            }
+        }
+
+        // ==================== TEXT TO SPEECH ====================
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voiceLang = document.getElementById('voiceLangSelect')?.value || CONFIG.DEFAULT_VOICE_LANG;
+            utterance.lang = voiceLang;
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(v => v.lang.includes(voiceLang.split('-')[0]));
+            if (preferredVoice) utterance.voice = preferredVoice;
+
+            utterance.onstart = () => {
+                state.isSpeaking = true;
+                updateOrbState('speaking');
+                updateStatus('SPEAKING');
+            };
+
+            utterance.onend = () => {
+                state.isSpeaking = false;
+                updateOrbState(state.isListening ? 'listening' : 'ready');
+                updateStatus(state.isListening ? 'LISTENING' : 'READY');
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ==================== UI UPDATES ====================
+        function updateOrbState(status) {
+            const orbContainer = document.getElementById('orbContainer');
+            orbContainer.classList.remove('listening', 'speaking', 'thinking');
+
+            if (status === 'listening') orbContainer.classList.add('listening');
+            else if (status === 'speaking') orbContainer.classList.add('speaking');
+            else if (status === 'thinking') orbContainer.classList.add('thinking');
+        }
+
+        function updateStatus(text) {
+            const statusText = document.getElementById('statusText');
+            statusText.textContent = text;
+            statusText.classList.toggle('active', text !== 'READY');
+        }
+
+        function addMessage(sender, text) {
+            const container = document.getElementById('chatContainer');
+            const message = document.createElement('div');
+            message.className = `message ${sender}`;
+            message.textContent = text;
+            container.appendChild(message);
+            container.scrollTop = container.scrollHeight;
+            state.conversationHistory.push({ sender, text });
+        }
+
+        // ==================== CONTROLS ====================
+        function toggleListening() {
+            if (state.isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        }
+
+        function startListening() {
+            if (!state.recognition) {
+                state.recognition = initSpeechRecognition();
+            }
+
+            try {
+                state.recognition.start();
+                state.isListening = true;
+                document.getElementById('transcriptOverlay').classList.add('active');
+                document.getElementById('activateBtn').textContent = 'STOP';
+            } catch (e) {
+                showToast('Could not start listening');
+            }
+        }
+
+        function stopListening() {
+            state.isListening = false;
+            if (state.recognition) {
+                try { state.recognition.stop(); } catch (e) {}
+            }
+            document.getElementById('transcriptOverlay').classList.remove('active');
+            document.getElementById('activateBtn').textContent = 'ACTIVATE';
+            updateOrbState('ready');
+            updateStatus('READY');
+        }
+
+        function toggleChat() {
+            const chat = document.getElementById('chatContainer');
+            chat.classList.toggle('active');
+        }
+
+        // ==================== SETTINGS ====================
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+            document.getElementById('apiKeyInput').value = CONFIG.GEMINI_API_KEY;
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function saveSettings() {
+            CONFIG.GEMINI_API_KEY = document.getElementById('apiKeyInput').value.trim();
+            CONFIG.DEFAULT_LANG = document.getElementById('langSelect').value;
+            CONFIG.DEFAULT_VOICE_LANG = document.getElementById('voiceLangSelect').value;
+
+            localStorage.setItem('jarvis_api_key', CONFIG.GEMINI_API_KEY);
+            localStorage.setItem('jarvis_lang', CONFIG.DEFAULT_LANG);
+            localStorage.setItem('jarvis_voice_lang', CONFIG.DEFAULT_VOICE_LANG);
+
+            closeSettings();
+            showToast('Settings Saved!');
+        }
+
+        function loadSettings() {
+            const savedKey = localStorage.getItem('jarvis_api_key');
+            const savedLang = localStorage.getItem('jarvis_lang');
+            const savedVoiceLang = localStorage.getItem('jarvis_voice_lang');
+
+            if (savedKey) CONFIG.GEMINI_API_KEY = savedKey;
+            if (savedLang) {
+                CONFIG.DEFAULT_LANG = savedLang;
+                document.getElementById('langSelect').value = savedLang;
+            }
+            if (savedVoiceLang) {
+                CONFIG.DEFAULT_VOICE_LANG = savedVoiceLang;
+                document.getElementById('voiceLangSelect').value = savedVoiceLang;
+            }
+        }
+
+        function toggleWakeWord() {
+            CONFIG.WAKE_WORD_ENABLED = !CONFIG.WAKE_WORD_ENABLED;
+            localStorage.setItem('jarvis_wake_word', CONFIG.WAKE_WORD_ENABLED);
+            document.getElementById('wakeWordToggle').classList.toggle('active', CONFIG.WAKE_WORD_ENABLED);
+
+            if (CONFIG.WAKE_WORD_ENABLED) {
+                startWakeWordDetection();
+                showToast('Wake Word ON');
+            } else {
+                showToast('Wake Word OFF');
+            }
+        }
+
+        function toggleAutoSpeak() {
+            CONFIG.AUTO_SPEAK = !CONFIG.AUTO_SPEAK;
+            localStorage.setItem('jarvis_auto_speak', CONFIG.AUTO_SPEAK);
+            document.getElementById('autoSpeakToggle').classList.toggle('active', CONFIG.AUTO_SPEAK);
+            showToast(CONFIG.AUTO_SPEAK ? 'Auto Speak ON' : 'Auto Speak OFF');
+        }
+
+        function toggleMiniMode() {
+            CONFIG.MINI_MODE = !CONFIG.MINI_MODE;
+            localStorage.setItem('jarvis_mini_mode', CONFIG.MINI_MODE);
+            document.getElementById('miniModeToggle').classList.toggle('active', CONFIG.MINI_MODE);
+            document.getElementById('miniMode').classList.toggle('active', CONFIG.MINI_MODE);
+            showToast(CONFIG.MINI_MODE ? 'Mini Mode ON' : 'Mini Mode OFF');
+        }
+
+        function toggleMiniModeView() {
+            const container = document.querySelector('.container');
+            container.style.display = container.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        // ==================== UTILITIES ====================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Close modal on outside click
+        document.getElementById('settingsModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('settingsModal')) {
+                closeSettings();
+            }
+        });
+
+        // Handle visibility
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && CONFIG.WAKE_WORD_ENABLED && !state.isListening) {
+                startWakeWordDetection();
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target === document.body) {
+                e.preventDefault();
+                toggleListening();
+            }
+            if (e.code === 'Escape') {
+                closeSettings();
+                document.getElementById('transcriptOverlay').classList.remove('active');
+            }
+        });
+
+        // Load voices
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {};
+        }
+    </script>
+</body>
+</html>
